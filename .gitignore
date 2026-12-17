@@ -12,3 +12,9 @@ admin-local.json
 # WorkBuddy 本地工作记录，不推到公开仓库
 .workbuddy/
 .wbapp_*.genie
+
+# 本地保存的令牌等敏感文件，绝不能提交
+密钥.txt
+*密钥*.txt
+*token*.txt
+*.key

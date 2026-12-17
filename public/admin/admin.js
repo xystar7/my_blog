@@ -301,11 +301,28 @@
       branch: config.branch
     };
     if (sha) body.sha = sha;
-    return gh(repoPath() + '/contents/' + encodePath(path), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
+
+    function send() {
+      return gh(repoPath() + '/contents/' + encodePath(path), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    }
+
+    try {
+      return await send();
+    } catch (error) {
+      // 缓存的 sha 过期（文件已被上一次提交或别处改动）：重新读取最新 sha 后再试一次
+      if (sha && /does not match|409|conflict/i.test(error.message)) {
+        var latest = await getFile(path);
+        if (latest && latest.sha) {
+          body.sha = latest.sha;
+          return send();
+        }
+      }
+      throw error;
+    }
   }
 
   async function deleteFile(path, message, sha) {
@@ -1715,11 +1732,16 @@
       var data = collectLinks();
       setStatus('正在提交友链……');
       putFile('src/data/links.json', JSON.stringify(data, null, 2) + '\n', 'content: 更新友情链接', store.linksSha)
-        .then(function () {
+        .then(function (result) {
+          // 提交成功后同步最新 sha，避免连续保存时版本号过期
+          if (result && result.content && result.content.sha) store.linksSha = result.content.sha;
+          store.linksData = data;
           flash('友链已提交。');
+          setStatus('友链已提交');
         })
         .catch(function (error) {
           flash('保存失败：' + error.message, 'error');
+          setStatus('保存失败：' + error.message);
         });
     },
     'media-copy': function (el) {
