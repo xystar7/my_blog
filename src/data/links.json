@@ -3,25 +3,20 @@
   "apply": "交换友链请在留言板留下：站点名称、地址、一句话介绍、图标地址（可选）。我会逐个访问后回复。",
   "groups": [
     {
-      "name": "技术博客",
-      "items": [
-        { "name": "Astro 官方文档", "url": "https://docs.astro.build", "desc": "本站框架的官方文档，写得非常清楚。", "tag": "框架" },
-        { "name": "MDN Web Docs", "url": "https://developer.mozilla.org", "desc": "写前端绕不开的参考手册。", "tag": "文档" },
-        { "name": "GitHub", "url": "https://github.com", "desc": "代码托管与静态部署的大本营。", "tag": "工具" }
-      ]
-    },
-    {
-      "name": "设计与灵感",
-      "items": [
-        { "name": "Windows XP 视觉规范", "url": "https://learn.microsoft.com", "desc": "千禧年桌面风格的灵感来源。", "tag": "设计" },
-        { "name": "A List Apart", "url": "https://alistapart.com", "desc": "老牌网页设计与开发杂志。", "tag": "阅读" }
-      ]
-    },
-    {
       "name": "朋友的站点",
       "items": [
-        { "name": "示例友链 A", "url": "https://example.com", "desc": "这里可以放你朋友的博客。", "tag": "友链" },
-        { "name": "示例友链 B", "url": "https://example.org", "desc": "在管理后台可以直接增删友链。", "tag": "友链" }
+        {
+          "name": "示例友链 A",
+          "url": "https://example.com",
+          "desc": "这里可以放你朋友的博客。",
+          "tag": "友链"
+        },
+        {
+          "name": "示例友链 B",
+          "url": "https://example.org",
+          "desc": "在管理后台可以直接增删友链。",
+          "tag": "友链"
+        }
       ]
     }
   ]
