@@ -1,5 +1,5 @@
 /*
- * 网络边缘 · 管理后台
+ * 法律博客|姚鑫淼个人博客 · 管理后台
  * 纯前端实现：浏览器直接调用 GitHub REST API 读写仓库，
  * 提交后由 GitHub Actions 重新构建并发布到 GitHub Pages。
  * 令牌只保存在浏览器本地（localStorage / sessionStorage），不会上传到任何第三方。

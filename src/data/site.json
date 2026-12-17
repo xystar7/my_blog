@@ -1,5 +1,5 @@
 {
-  "title": "网络边缘",
+  "title": "法律博客|姚鑫淼个人博客",
   "subtitle": "法学学习笔记、案例研读与读书札记",
   "author": "姚鑫淼",
   "siteUrl": "https://xystar7.github.io",
@@ -9,8 +9,8 @@
     "name": "my_blog",
     "branch": "main"
   },
-  "notice": "欢迎来到「网络边缘」。这里记录法学学习笔记、案例研读和读书札记。",
-  "footer": "Copyright © 2026 网络边缘 · 由 Astro 驱动 · 静态部署于 GitHub Pages",
+  "notice": "欢迎来到「法律博客|姚鑫淼个人博客」。这里记录法学学习笔记、案例研读和读书札记。",
+  "footer": "Copyright © 2026 法律博客|姚鑫淼个人博客 · 由 Astro 驱动 · 静态部署于 GitHub Pages",
   "nav": [
     { "label": "导航", "href": "/", "icon": "compass" },
     { "label": "个人简介", "href": "/about", "icon": "user" },
