@@ -12,17 +12,21 @@
     "这里是我的个人博客，用来记录法学学习笔记、案例研读和读书札记。"
   ],
   "fields": [
-    { "label": "姓名", "value": "姚鑫淼" },
-    { "label": "学历", "value": "西北政法大学 · 法学学士" },
-    { "label": "GitHub", "value": "https://github.com/xystar7" }
+    {
+      "label": "姓名",
+      "value": "姚鑫淼"
+    },
+    {
+      "label": "学历",
+      "value": "西北政法大学 · 法学学士"
+    },
+    {
+      "label": "GitHub",
+      "value": "https://github.com/xystar7"
+    }
   ],
   "skills": [],
   "interests": [],
   "timeline": [],
-  "aboutSite": [
-    "框架：Astro（纯静态输出，无后端）",
-    "样式：手写 CSS，复刻 Windows XP Luna 风格，银白 + 蓝",
-    "管理：/admin 后台基于 GitHub API，直接向仓库提交内容与代码",
-    "部署：GitHub Actions 自动构建并发布到 GitHub Pages"
-  ]
+  "aboutSite": []
 }
