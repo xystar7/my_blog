@@ -1,15 +1,23 @@
 ---
 /**
  * 个人简介页
+ * 没填的栏目（技能、兴趣、时间线、邮箱、座右铭等）会自动隐藏，不显示空区块。
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import Panel from '../components/Panel.astro';
-import site from '../data/site.json';
 import profile from '../data/profile.json';
 import { url } from '../lib/site';
 
-const githubHref = profile.github.startsWith('http') ? profile.github : `https://${profile.github}`;
+const hasText = (value: string | undefined) => Boolean(value && value.trim());
+const githubHref = hasText(profile.github)
+  ? profile.github.startsWith('http')
+    ? profile.github
+    : `https://${profile.github}`
+  : '';
+const showSkills = profile.skills.length > 0;
+const showInterests = profile.interests.length > 0;
+const showTimeline = profile.timeline.length > 0;
 ---
 
 <BaseLayout
@@ -20,29 +28,49 @@ const githubHref = profile.github.startsWith('http') ? profile.github : `https:/
 >
   <aside class="sidebar">
     <Panel title="联系方式">
-      <a class="panel-link" href={`mailto:${profile.email}`}>
-        <Icon name="mail" />
-        <span>{profile.email}</span>
-      </a>
-      <a class="panel-link" href={githubHref} target="_blank" rel="noopener">
-        <Icon name="code" />
-        <span>GitHub</span>
-      </a>
+      {
+        hasText(profile.email) && (
+          <a class="panel-link" href={`mailto:${profile.email}`}>
+            <Icon name="mail" />
+            <span>{profile.email}</span>
+          </a>
+        )
+      }
+      {
+        hasText(profile.github) && (
+          <a class="panel-link" href={githubHref} target="_blank" rel="noopener">
+            <Icon name="code" />
+            <span>GitHub</span>
+          </a>
+        )
+      }
       <a class="panel-link" href={url('/guestbook')}>
         <Icon name="chat" />
         <span>留言板</span>
       </a>
     </Panel>
 
-    <Panel title="关于本站">
-      {profile.aboutSite.map((line) => <p>{line}</p>)}
-    </Panel>
+    {
+      profile.aboutSite.length > 0 && (
+        <Panel title="关于本站">
+          {profile.aboutSite.map((line) => (
+            <p>{line}</p>
+          ))}
+        </Panel>
+      )
+    }
 
-    <Panel title="兴趣">
-      <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-        {profile.interests.map((item) => <span class="tag">{item}</span>)}
-      </div>
-    </Panel>
+    {
+      showInterests && (
+        <Panel title="兴趣">
+          <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+            {profile.interests.map((item) => (
+              <span class="tag">{item}</span>
+            ))}
+          </div>
+        </Panel>
+      )
+    }
   </aside>
 
   <div class="content">
@@ -51,68 +79,88 @@ const githubHref = profile.github.startsWith('http') ? profile.github : `https:/
       <div>
         <h1 class="name">{profile.name}</h1>
         <div class="role">{profile.title}</div>
-        <div class="post-meta">{profile.location}</div>
+        {hasText(profile.location) && <div class="post-meta">{profile.location}</div>}
       </div>
     </div>
 
-    <p class="motto">{profile.motto}</p>
+    {hasText(profile.motto) && <p class="motto">{profile.motto}</p>}
 
     <h2 class="section-title">自我介绍</h2>
     {profile.bio.map((paragraph) => <p>{paragraph}</p>)}
 
-    <h2 class="section-title">基本信息</h2>
-    <table class="info-table">
-      <tbody>
-        {
-          profile.fields.map((field) => (
-            <tr>
-              <th>{field.label}</th>
-              <td>
-                {field.value.startsWith('http') ? (
-                  <a href={field.value} target="_blank" rel="noopener">
-                    {field.value}
-                  </a>
-                ) : field.value.includes('@') ? (
-                  <a href={`mailto:${field.value}`}>{field.value}</a>
-                ) : (
-                  field.value
-                )}
-              </td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
-
-    <h2 class="section-title">技能自评</h2>
     {
-      profile.skills.map((skill) => (
-        <div class="skill-row">
-          <span>{skill.name}</span>
-          <div class="progress">
-            <span style={`width: ${skill.level}%`}></span>
-          </div>
-          <span class="post-meta">{skill.level}%</span>
-        </div>
-      ))
+      profile.fields.length > 0 && (
+        <section>
+          <h2 class="section-title">基本信息</h2>
+          <table class="info-table">
+            <tbody>
+              {profile.fields.map((field) => (
+                <tr>
+                  <th>{field.label}</th>
+                  <td>
+                    {field.value.startsWith('http') ? (
+                      <a href={field.value} target="_blank" rel="noopener">
+                        {field.value}
+                      </a>
+                    ) : field.value.includes('@') ? (
+                      <a href={`mailto:${field.value}`}>{field.value}</a>
+                    ) : (
+                      field.value
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )
     }
 
-    <h2 class="section-title">时间线</h2>
-    <ul class="timeline">
-      {
-        profile.timeline.map((item) => (
-          <li>
-            <span class="year">{item.year}</span>
-            <div>{item.event}</div>
-          </li>
-        ))
-      }
-    </ul>
+    {
+      showSkills && (
+        <section>
+          <h2 class="section-title">技能自评</h2>
+          {profile.skills.map((skill) => (
+            <div class="skill-row">
+              <span>{skill.name}</span>
+              <div class="progress">
+                <span style={`width: ${skill.level}%`}></span>
+              </div>
+              <span class="post-meta">{skill.level}%</span>
+            </div>
+          ))}
+        </section>
+      )
+    }
 
-    <h2 class="section-title">这个站点</h2>
-    <ul>
-      {profile.aboutSite.map((line) => <li>{line}</li>)}
-    </ul>
+    {
+      showTimeline && (
+        <section>
+          <h2 class="section-title">时间线</h2>
+          <ul class="timeline">
+            {profile.timeline.map((item) => (
+              <li>
+                <span class="year">{item.year}</span>
+                <div>{item.event}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      profile.aboutSite.length > 0 && (
+        <section>
+          <h2 class="section-title">这个站点</h2>
+          <ul>
+            {profile.aboutSite.map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     <div class="notice">
       <Icon name="key" class="ico" />
