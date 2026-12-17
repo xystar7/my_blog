@@ -1,0 +1,29 @@
+---
+/**
+ * 右上角导航栏
+ */
+import Icon from './Icon.astro';
+import site from '../data/site.json';
+import { url, isActive } from '../lib/site';
+
+const pathname = Astro.url.pathname;
+---
+
+<nav class="nav-bar" aria-label="主导航">
+  {
+    site.nav.map((item) => (
+      <a
+        class:list={['nav-link', { active: isActive(pathname, item.href) }]}
+        href={url(item.href)}
+        aria-current={isActive(pathname, item.href) ? 'page' : undefined}
+      >
+        <Icon name={item.icon} class="ico" />
+        <span>{item.label}</span>
+      </a>
+    ))
+  }
+  <a class="nav-link" href={url('/admin/')} title="管理后台（仅站长）">
+    <Icon name="key" class="ico" />
+    <span>管理</span>
+  </a>
+</nav>

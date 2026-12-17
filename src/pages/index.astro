@@ -1,0 +1,135 @@
+---
+/**
+ * 导航页（首页）
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import PostRow from '../components/PostRow.astro';
+import site from '../data/site.json';
+import guestbook from '../data/guestbook.json';
+import links from '../data/links.json';
+import { url } from '../lib/site';
+import { getPublishedPosts, collectTaxonomy } from '../lib/posts';
+
+const posts = await getPublishedPosts();
+const { categories, tags } = collectTaxonomy(posts);
+const latest = posts.slice(0, 5);
+const linkCount = links.groups.reduce((sum, group) => sum + group.items.length, 0);
+---
+
+<BaseLayout
+  title="导航页"
+  description={site.subtitle}
+  statusLeft={`共 ${posts.length} 篇文章 · ${categories.length} 个分类 · ${guestbook.messages.length} 条留言`}
+  statusRight="导航页"
+>
+  <aside class="sidebar">
+    <Panel title="系统任务">
+      <a class="panel-link" href={url('/admin/?tab=posts')}>
+        <Icon name="edit" />
+        <span>写一篇新文章</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=data')}>
+        <Icon name="save" />
+        <span>修改站点信息</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=code')}>
+        <Icon name="code" />
+        <span>浏览与修改代码</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=media')}>
+        <Icon name="upload" />
+        <span>上传图片</span>
+      </a>
+    </Panel>
+
+    <Panel title="其他位置">
+      {
+        site.nav.map((item) => (
+          <a class="panel-link" href={url(item.href)}>
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+          </a>
+        ))
+      }
+    </Panel>
+
+    <Panel title="详细信息">
+      <p>文章：{posts.length} 篇</p>
+      <p>分类：{categories.length} 个</p>
+      <p>标签：{tags.length} 个</p>
+      <p>友链：{linkCount} 个</p>
+      <p>留言：{guestbook.messages.length} 条</p>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <div class="hero">
+      <h1>{site.title}</h1>
+      <p>{site.subtitle}</p>
+    </div>
+
+    {site.notice && (
+      <div class="notice">
+        <Icon name="info" class="ico" />
+        <div>{site.notice}</div>
+      </div>
+    )}
+
+    <h2 class="section-title">栏目导航</h2>
+    <div class="icon-grid">
+      {
+        site.nav.map((item) => (
+          <a class="icon-card" href={url(item.href)}>
+            <span class="ico">
+              <Icon name={item.icon} />
+            </span>
+            <span>
+              <span class="name">{item.label}</span>
+              <br />
+              <span class="desc">
+                {item.href === '/' && '从这里出发，去到任何栏目'}
+                {item.href === '/about' && '我是谁，以及这个站点怎么搭的'}
+                {item.href === '/posts' && `全部 ${posts.length} 篇文章`}
+                {item.href === '/links' && `常读的 ${linkCount} 个站点`}
+                {item.href === '/guestbook' && '写句话再走'}
+              </span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+
+    <h2 class="section-title">最新文章</h2>
+    {
+      latest.length > 0 ? (
+        <ul class="post-list">
+          {latest.map((post) => (
+            <PostRow post={post} />
+          ))}
+        </ul>
+      ) : (
+        <div class="empty-tip">还没有文章。到管理后台写第一篇吧。</div>
+      )
+    }
+
+    <p style="margin-top: 14px;">
+      <a class="xp-btn" href={url('/posts')}>
+        <Icon name="doc" class="ico" />
+        <span>查看全部文章</span>
+      </a>
+    </p>
+
+    <h2 class="section-title">热门标签</h2>
+    <div class="tags" style="display: flex; flex-wrap: wrap; gap: 6px;">
+      {
+        tags.slice(0, 12).map(([tag, count]) => (
+          <a class="tag" href={url(`/posts?tag=${encodeURIComponent(tag)}`)}>
+            {tag} ({count})
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>

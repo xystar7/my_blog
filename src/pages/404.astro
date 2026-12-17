@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import { url } from '../lib/site';
+---
+
+<BaseLayout title="找不到页面" statusLeft="404" statusRight="错误">
+  <aside class="sidebar">
+    <Panel title="系统任务">
+      <a class="panel-link" href={url('/')}>
+        <Icon name="home" />
+        <span>回到导航页</span>
+      </a>
+      <a class="panel-link" href={url('/posts')}>
+        <Icon name="doc" />
+        <span>浏览文章</span>
+      </a>
+      <a class="panel-link" href={url('/guestbook')}>
+        <Icon name="chat" />
+        <span>留言板</span>
+      </a>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <div class="hero">
+      <h1>404 · 找不到页面</h1>
+      <p>你访问的地址不存在，或者文章已经被移动。</p>
+    </div>
+
+    <div class="notice warn">
+      <Icon name="warn" class="ico" />
+      <div>检查一下地址是否拼写正确，或者从导航页重新进入。</div>
+    </div>
+
+    <p>
+      <a class="xp-btn primary" href={url('/')}>
+        <Icon name="home" class="ico" />
+        <span>回到导航页</span>
+      </a>
+    </p>
+  </div>
+</BaseLayout>

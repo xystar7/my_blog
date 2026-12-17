@@ -1,0 +1,25 @@
+{
+  "title": "网络边缘",
+  "subtitle": "在网络与生活的交界处，写点自己的东西",
+  "author": "边缘人",
+  "siteUrl": "https://xystar7.github.io",
+  "basePath": "/my_blog",
+  "repo": {
+    "owner": "xystar7",
+    "name": "my_blog",
+    "branch": "main"
+  },
+  "notice": "欢迎来到「网络边缘」。这里记录技术折腾、读书笔记和一些不太主流的想法。",
+  "footer": "Copyright © 2026 网络边缘 · 由 Astro 驱动 · 静态部署于 GitHub Pages",
+  "nav": [
+    { "label": "导航", "href": "/", "icon": "compass" },
+    { "label": "个人简介", "href": "/about", "icon": "user" },
+    { "label": "文章", "href": "/posts", "icon": "doc" },
+    { "label": "友情链接", "href": "/links", "icon": "link" },
+    { "label": "留言板", "href": "/guestbook", "icon": "chat" }
+  ],
+  "guestbook": {
+    "submitEndpoint": "",
+    "issueLabel": "guestbook"
+  }
+}

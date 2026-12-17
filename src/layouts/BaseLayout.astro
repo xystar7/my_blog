@@ -1,0 +1,399 @@
+---
+/**
+ * 全站外壳：桌面 + 窗口 + 菜单栏 + 工具栏（右上角导航）+ 任务栏
+ */
+import Icon from '../components/Icon.astro';
+import Navbar from '../components/Navbar.astro';
+import site from '../data/site.json';
+import { url, basePrefix, repoUrl } from '../lib/site';
+
+interface MenuItem {
+  label: string;
+  href?: string;
+  action?: string;
+  icon?: string;
+  sep?: boolean;
+}
+
+interface Props {
+  title: string;
+  description?: string;
+  statusLeft?: string;
+  statusRight?: string;
+}
+
+const { title, description = site.subtitle, statusLeft = '就绪', statusRight = '' } = Astro.props;
+
+const pathname = Astro.url.pathname;
+const pageTitle = title === site.title ? site.title : `${title} - ${site.title}`;
+
+const menus: { label: string; items: MenuItem[] }[] = [
+  {
+    label: '文件(F)',
+    items: [
+      { label: '导航页', href: '/', icon: 'compass' },
+      { label: '文章列表', href: '/posts', icon: 'doc' },
+      { label: '管理后台', href: '/admin/', icon: 'key' },
+      { sep: true },
+      { label: '刷新页面', action: 'reload', icon: 'up' }
+    ]
+  },
+  {
+    label: '编辑(E)',
+    items: [
+      { label: '复制本页地址', action: 'copy', icon: 'link' },
+      { label: '查看源码仓库', href: repoUrl(), icon: 'code' }
+    ]
+  },
+  {
+    label: '查看(V)',
+    items: [
+      { label: '个人简介', href: '/about', icon: 'user' },
+      { label: '友情链接', href: '/links', icon: 'link' },
+      { label: '留言板', href: '/guestbook', icon: 'chat' }
+    ]
+  },
+  {
+    label: '收藏(A)',
+    items: [
+      { label: '最新文章', href: '/posts', icon: 'star' },
+      { label: '回到导航页', href: '/', icon: 'home' }
+    ]
+  },
+  {
+    label: '工具(T)',
+    items: [
+      { label: '管理后台', href: '/admin/', icon: 'key' },
+      { label: 'GitHub 仓库', href: repoUrl(), icon: 'globe' }
+    ]
+  },
+  {
+    label: '帮助(H)',
+    items: [
+      { label: '关于本站', href: '/about', icon: 'info' },
+      { label: '部署与使用说明', href: `${repoUrl()}#readme`, icon: 'book' }
+    ]
+  }
+];
+
+const startItems = [
+  { label: '个人简介', href: '/about', icon: 'user' },
+  { label: '文章列表', href: '/posts', icon: 'doc' },
+  { label: '友情链接', href: '/links', icon: 'link' },
+  { label: '留言板', href: '/guestbook', icon: 'chat' },
+  { label: '管理后台', href: '/admin/', icon: 'key' }
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    <link rel="stylesheet" href={url('/styles/xp.css')} />
+  </head>
+  <body>
+    <div class="desktop">
+      <ul class="desktop-icons">
+        {
+          site.nav.map((item) => (
+            <li>
+              <a class="desktop-icon" href={url(item.href)}>
+                <span class="ico">
+                  <Icon name={item.icon} />
+                </span>
+                <span>{item.label}</span>
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a class="desktop-icon" href={url('/admin/')}>
+            <span class="ico">
+              <Icon name="key" />
+            </span>
+            <span>管理后台</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="window" id="main-window">
+        <div class="title-bar">
+          <div class="title-bar-left">
+            <span class="ico">
+              <Icon name="logo" />
+            </span>
+            <span class="title-text">{site.title} - {title}</span>
+          </div>
+          <div class="title-bar-controls">
+            <button class="win-btn" type="button" data-action="scroll-top" title="回到顶部">
+              <Icon name="win-min" />
+            </button>
+            <button class="win-btn" type="button" data-action="scroll-top" title="回到顶部">
+              <Icon name="win-max" />
+            </button>
+            <button
+              class="win-btn win-close"
+              type="button"
+              data-action="home"
+              data-home={url('/')}
+              title="回到导航页"
+            >
+              <Icon name="win-close" />
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-bar">
+          {
+            menus.map((menu) => (
+              <div class="menu">
+                <button class="menu-item" type="button">{menu.label}</button>
+                <ul class="menu-list">
+                  {menu.items.map((item) =>
+                    item.sep ? (
+                      <li class="sep"></li>
+                    ) : item.href ? (
+                      <li>
+                        <a
+                          href={item.href.startsWith('http') ? item.href : url(item.href)}
+                          target={item.href.startsWith('http') ? '_blank' : undefined}
+                          rel={item.href.startsWith('http') ? 'noopener' : undefined}
+                        >
+                          <span class="ico">
+                            <Icon name={item.icon ?? 'doc'} />
+                          </span>
+                          <span>{item.label}</span>
+                        </a>
+                      </li>
+                    ) : (
+                      <li>
+                        <button type="button" data-action={item.action}>
+                          <span class="ico">
+                            <Icon name={item.icon ?? 'doc'} />
+                          </span>
+                          <span>{item.label}</span>
+                        </button>
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+
+        <div class="toolbar">
+          <div class="tool-buttons">
+            <button class="tool-btn" type="button" data-action="back" title="后退">
+              <Icon name="back" class="ico" />
+              <span>后退</span>
+            </button>
+            <button class="tool-btn" type="button" data-action="forward" title="前进">
+              <Icon name="forward" class="ico" />
+              <span>前进</span>
+            </button>
+            <a class="tool-btn" href={url('/')} title="导航页">
+              <Icon name="home" class="ico" />
+              <span>主页</span>
+            </a>
+          </div>
+
+          <form class="address-bar" id="address-form" data-base={basePrefix}>
+            <label for="address-input">地址(D)</label>
+            <input
+              class="address-input"
+              id="address-input"
+              type="text"
+              value={pathname}
+              spellcheck="false"
+              autocomplete="off"
+            />
+            <button class="xp-btn small" type="submit">
+              <Icon name="go" class="ico" />
+              <span>转到</span>
+            </button>
+          </form>
+
+          <Navbar />
+        </div>
+
+        <div class="window-body">
+          <slot />
+        </div>
+
+        <div class="status-bar">
+          <span class="cell grow">{statusLeft}</span>
+          {statusRight && <span class="cell">{statusRight}</span>}
+          <span class="cell">{site.title}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="start-menu" id="start-menu" hidden>
+      <div class="start-menu-head">
+        <span class="ico">
+          <Icon name="logo" />
+        </span>
+        <span>{site.title}</span>
+      </div>
+      <div class="start-menu-body">
+        <a href={url('/')}>
+          <span class="ico">
+            <Icon name="compass" />
+          </span>
+          <span>导航页</span>
+        </a>
+        {
+          startItems.map((item) => (
+            <a href={url(item.href)}>
+              <span class="ico">
+                <Icon name={item.icon} />
+              </span>
+              <span>{item.label}</span>
+            </a>
+          ))
+        }
+      </div>
+      <div class="start-menu-foot">{site.author} · {site.subtitle}</div>
+    </div>
+
+    <div class="taskbar">
+      <button class="start-button" type="button" id="start-button" aria-expanded="false" aria-controls="start-menu">
+        <span class="ico">
+          <Icon name="logo" />
+        </span>
+        <span>开始</span>
+      </button>
+      <div class="task-buttons">
+        <a class="task-button active" href={pathname}>
+          <span class="ico">
+            <Icon name="logo" />
+          </span>
+          <span>{site.title} - {title}</span>
+        </a>
+        <a class="task-button" href={url('/admin/')}>
+          <span class="ico">
+            <Icon name="key" />
+          </span>
+          <span>管理后台</span>
+        </a>
+      </div>
+      <div class="tray">
+        <span class="ico">
+          <Icon name="globe" />
+        </span>
+        <span id="tray-clock">--:--</span>
+      </div>
+    </div>
+
+    <script is:inline>
+      (function () {
+        var startButton = document.getElementById('start-button');
+        var startMenu = document.getElementById('start-menu');
+        var menus = Array.prototype.slice.call(document.querySelectorAll('.menu'));
+        var clock = document.getElementById('tray-clock');
+
+        function closeAll() {
+          menus.forEach(function (menu) {
+            menu.classList.remove('open');
+          });
+          if (startMenu) startMenu.hidden = true;
+          if (startButton) startButton.setAttribute('aria-expanded', 'false');
+        }
+
+        menus.forEach(function (menu) {
+          var trigger = menu.querySelector('.menu-item');
+          if (!trigger) return;
+          trigger.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var isOpen = menu.classList.contains('open');
+            closeAll();
+            if (!isOpen) menu.classList.add('open');
+          });
+        });
+
+        if (startButton && startMenu) {
+          startButton.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var willOpen = startMenu.hidden;
+            closeAll();
+            startMenu.hidden = !willOpen;
+            startButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          });
+          startMenu.addEventListener('click', function (event) {
+            event.stopPropagation();
+          });
+        }
+
+        document.addEventListener('click', closeAll);
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') closeAll();
+        });
+
+        document.addEventListener('click', function (event) {
+          var target = event.target.closest('[data-action]');
+          if (!target) return;
+          var action = target.getAttribute('data-action');
+          var scroller = document.querySelector('.content');
+          if (action === 'back') {
+            history.back();
+          } else if (action === 'forward') {
+            history.forward();
+          } else if (action === 'reload') {
+            location.reload();
+          } else if (action === 'home') {
+            location.href = target.getAttribute('data-home') || '/';
+          } else if (action === 'scroll-top') {
+            if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (action === 'copy') {
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(location.href).then(function () {
+                target.textContent = '已复制本页地址';
+              });
+            }
+          }
+        });
+
+        var addressForm = document.getElementById('address-form');
+        if (addressForm) {
+          addressForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var input = document.getElementById('address-input');
+            if (!input) return;
+            var value = input.value.trim();
+            if (!value) return;
+            if (/^https?:\/\//i.test(value)) {
+              location.href = value;
+              return;
+            }
+            var base = addressForm.getAttribute('data-base') || '';
+            if (value.charAt(0) !== '/') value = '/' + value;
+            if (base && value.indexOf(base) !== 0) value = base + value;
+            location.href = value;
+          });
+        }
+
+        function pad(n) {
+          return n < 10 ? '0' + n : String(n);
+        }
+
+        function tick() {
+          if (!clock) return;
+          var now = new Date();
+          var text = pad(now.getHours()) + ':' + pad(now.getMinutes());
+          clock.textContent = text;
+          clock.title = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+        }
+
+        tick();
+        setInterval(tick, 15000);
+      })();
+    </script>
+  </body>
+</html>

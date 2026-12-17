@@ -1,0 +1,153 @@
+---
+/**
+ * 文章详情页
+ */
+import { render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import Panel from '../../components/Panel.astro';
+import { url, formatDate, estimateReadingMinutes } from '../../lib/site';
+import { getPublishedPosts } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: {
+      post,
+      newer: posts[index - 1] ?? null,
+      older: posts[index + 1] ?? null
+    }
+  }));
+}
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+  newer: CollectionEntry<'posts'> | null;
+  older: CollectionEntry<'posts'> | null;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const minutes = estimateReadingMinutes(post.body ?? '');
+const { title, description, pubDate, updatedDate, category, tags } = post.data;
+---
+
+<BaseLayout
+  title={title}
+  description={description || title}
+  statusLeft={`${category} · ${formatDate(pubDate)}`}
+  statusRight={`约 ${minutes} 分钟`}
+>
+  <aside class="sidebar">
+    <Panel title="本文信息">
+      <p>发布：{formatDate(pubDate)}</p>
+      {updatedDate && <p>更新：{formatDate(updatedDate)}</p>}
+      <p>分类：{category}</p>
+      <p>阅读：约 {minutes} 分钟</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+        {
+          tags.map((tag) => (
+            <a class="tag" href={url(`/posts?tag=${encodeURIComponent(tag)}`)}>
+              {tag}
+            </a>
+          ))
+        }
+      </div>
+    </Panel>
+
+    <Panel title="文章导航">
+      <a class="panel-link" href={url('/posts')}>
+        <Icon name="folder" />
+        <span>返回文章列表</span>
+      </a>
+      {
+        newer && (
+          <a class="panel-link" href={url(`/posts/${newer.id}`)}>
+            <Icon name="up" />
+            <span>较新一篇</span>
+          </a>
+        )
+      }
+      {
+        older && (
+          <a class="panel-link" href={url(`/posts/${older.id}`)}>
+            <Icon name="doc" />
+            <span>较早一篇</span>
+          </a>
+        )
+      }
+    </Panel>
+
+    <Panel title="系统任务">
+      <a class="panel-link" href={url(`/admin/?tab=posts&file=${encodeURIComponent(post.id)}.md`)}>
+        <Icon name="edit" />
+        <span>在后台编辑本文</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=posts')}>
+        <Icon name="plus" />
+        <span>写一篇新文章</span>
+      </a>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <article>
+      <header class="post-header">
+        <h1>{title}</h1>
+        <div class="post-meta">
+          {formatDate(pubDate)} · {category} · 约 {minutes} 分钟
+          {updatedDate && ` · 更新于 ${formatDate(updatedDate)}`}
+        </div>
+      </header>
+
+      {
+        description && (
+          <div class="notice">
+            <Icon name="info" class="ico" />
+            <div>{description}</div>
+          </div>
+        )
+      }
+
+      {
+        toc.length > 1 && (
+          <nav class="toc" aria-label="文章目录">
+            <div class="toc-title">目录</div>
+            <ul>
+              {toc.map((heading) => (
+                <li style={heading.depth === 3 ? 'margin-left: 14px;' : undefined}>
+                  <a href={`#${heading.slug}`}>{heading.text}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+
+      <Content />
+    </article>
+
+    <nav class="pager">
+      <div>
+        {
+          older ? (
+            <a href={url(`/posts/${older.id}`)}>← 较早：{older.data.title}</a>
+          ) : (
+            <span>已经是最后一篇</span>
+          )
+        }
+      </div>
+      <div>
+        {
+          newer ? (
+            <a href={url(`/posts/${newer.id}`)}>较新：{newer.data.title} →</a>
+          ) : (
+            <span>已经是最新一篇</span>
+          )
+        }
+      </div>
+    </nav>
+  </div>
+</BaseLayout>

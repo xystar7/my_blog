@@ -1,0 +1,17 @@
+{
+  "name": "network-edge-blog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "网络边缘 —— 千禧年 PC 风格的 Astro 个人博客，静态部署到 GitHub Pages",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "^7.5.2"
+  }
+}

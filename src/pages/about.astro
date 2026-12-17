@@ -1,0 +1,125 @@
+---
+/**
+ * 个人简介页
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import site from '../data/site.json';
+import profile from '../data/profile.json';
+import { url } from '../lib/site';
+
+const githubHref = profile.github.startsWith('http') ? profile.github : `https://${profile.github}`;
+---
+
+<BaseLayout
+  title="个人简介"
+  description={`${profile.name} · ${profile.title}`}
+  statusLeft={`${profile.name} · ${profile.occupation}`}
+  statusRight="个人简介"
+>
+  <aside class="sidebar">
+    <Panel title="联系方式">
+      <a class="panel-link" href={`mailto:${profile.email}`}>
+        <Icon name="mail" />
+        <span>{profile.email}</span>
+      </a>
+      <a class="panel-link" href={githubHref} target="_blank" rel="noopener">
+        <Icon name="code" />
+        <span>GitHub</span>
+      </a>
+      <a class="panel-link" href={url('/guestbook')}>
+        <Icon name="chat" />
+        <span>留言板</span>
+      </a>
+    </Panel>
+
+    <Panel title="关于本站">
+      {profile.aboutSite.map((line) => <p>{line}</p>)}
+    </Panel>
+
+    <Panel title="兴趣">
+      <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+        {profile.interests.map((item) => <span class="tag">{item}</span>)}
+      </div>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <div class="profile-head">
+      <div class="avatar">{profile.avatarText}</div>
+      <div>
+        <h1 class="name">{profile.name}</h1>
+        <div class="role">{profile.title}</div>
+        <div class="post-meta">{profile.location}</div>
+      </div>
+    </div>
+
+    <p class="motto">{profile.motto}</p>
+
+    <h2 class="section-title">自我介绍</h2>
+    {profile.bio.map((paragraph) => <p>{paragraph}</p>)}
+
+    <h2 class="section-title">基本信息</h2>
+    <table class="info-table">
+      <tbody>
+        {
+          profile.fields.map((field) => (
+            <tr>
+              <th>{field.label}</th>
+              <td>
+                {field.value.startsWith('http') ? (
+                  <a href={field.value} target="_blank" rel="noopener">
+                    {field.value}
+                  </a>
+                ) : field.value.includes('@') ? (
+                  <a href={`mailto:${field.value}`}>{field.value}</a>
+                ) : (
+                  field.value
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+
+    <h2 class="section-title">技能自评</h2>
+    {
+      profile.skills.map((skill) => (
+        <div class="skill-row">
+          <span>{skill.name}</span>
+          <div class="progress">
+            <span style={`width: ${skill.level}%`}></span>
+          </div>
+          <span class="post-meta">{skill.level}%</span>
+        </div>
+      ))
+    }
+
+    <h2 class="section-title">时间线</h2>
+    <ul class="timeline">
+      {
+        profile.timeline.map((item) => (
+          <li>
+            <span class="year">{item.year}</span>
+            <div>{item.event}</div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 class="section-title">这个站点</h2>
+    <ul>
+      {profile.aboutSite.map((line) => <li>{line}</li>)}
+    </ul>
+
+    <div class="notice">
+      <Icon name="key" class="ico" />
+      <div>
+        站长可以在<strong>管理后台</strong>里直接修改本页内容：
+        <a href={url('/admin/?tab=data&file=profile')}>打开简介编辑器</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

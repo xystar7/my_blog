@@ -1,0 +1,44 @@
+---
+/**
+ * 文章列表中的一行
+ */
+import Icon from './Icon.astro';
+import type { CollectionEntry } from 'astro:content';
+import { url, formatDate, estimateReadingMinutes } from '../lib/site';
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, category, tags } = post.data;
+const minutes = estimateReadingMinutes(post.body ?? '');
+const searchText = [title, description, category, tags.join(' ')].join(' ');
+---
+
+<li
+  class="post-row"
+  data-search={searchText}
+  data-tags={tags.join(',')}
+  data-category={category}
+>
+  <Icon name="doc" class="ico" />
+  <div>
+    <a class="title" href={url(`/posts/${post.id}`)}>{title}</a>
+    <div class="meta">
+      {formatDate(pubDate)} · {category} · 约 {minutes} 分钟
+    </div>
+    {description && <p class="excerpt">{description}</p>}
+    {
+      tags.length > 0 && (
+        <div class="tags">
+          {tags.map((tag) => (
+            <a class="tag" href={url(`/posts?tag=${encodeURIComponent(tag)}`)}>
+              {tag}
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</li>

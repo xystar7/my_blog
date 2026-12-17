@@ -1,0 +1,20 @@
+---
+/**
+ * 左侧任务面板（复刻「我的电脑」左侧蓝底白卡）
+ */
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<section class="panel">
+  <div class="panel-title">
+    <span>{title}</span>
+    <span aria-hidden="true">&#9650;</span>
+  </div>
+  <div class="panel-body">
+    <slot />
+  </div>
+</section>

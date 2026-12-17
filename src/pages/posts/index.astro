@@ -1,0 +1,143 @@
+---
+/**
+ * 文章列表页（支持 ?tag= / ?category= / ?q= 客户端筛选）
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import Panel from '../../components/Panel.astro';
+import PostRow from '../../components/PostRow.astro';
+import site from '../../data/site.json';
+import { url } from '../../lib/site';
+import { getPublishedPosts, collectTaxonomy } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+const { categories, tags } = collectTaxonomy(posts);
+---
+
+<BaseLayout
+  title="文章"
+  description={`${site.title}的全部文章`}
+  statusLeft={`共 ${posts.length} 篇文章`}
+  statusRight="文章"
+>
+  <aside class="sidebar">
+    <Panel title="文章分类">
+      <a class="panel-link" href={url('/posts')} data-filter-reset>
+        <Icon name="folder" />
+        <span>全部文章 ({posts.length})</span>
+      </a>
+      {
+        categories.map(([name, count]) => (
+          <a class="panel-link" href={url(`/posts?category=${encodeURIComponent(name)}`)}>
+            <Icon name="folder" />
+            <span>
+              {name} ({count})
+            </span>
+          </a>
+        ))
+      }
+    </Panel>
+
+    <Panel title="标签">
+      <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+        {
+          tags.map(([name, count]) => (
+            <a class="tag" href={url(`/posts?tag=${encodeURIComponent(name)}`)}>
+              {name} ({count})
+            </a>
+          ))
+        }
+      </div>
+    </Panel>
+
+    <Panel title="系统任务">
+      <a class="panel-link" href={url('/admin/?tab=posts')}>
+        <Icon name="edit" />
+        <span>写新文章</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=posts')}>
+        <Icon name="doc" />
+        <span>管理已有文章</span>
+      </a>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <h1>文章</h1>
+
+    <div class="xp-field" style="max-width: 420px;">
+      <label for="post-search">搜索文章</label>
+      <input class="xp-input" id="post-search" type="search" placeholder="输入标题、摘要或标签关键字" />
+    </div>
+
+    <div class="notice" id="filter-status" hidden>
+      <Icon name="info" class="ico" />
+      <div id="filter-status-text"></div>
+    </div>
+
+    <ul class="post-list" id="post-list" data-reset={url('/posts')}>
+      {posts.map((post) => <PostRow post={post} />)}
+    </ul>
+
+    <div class="empty-tip" id="empty-tip" hidden>没有匹配的文章，换个关键字试试。</div>
+
+    <script is:inline>
+      (function () {
+        var list = document.getElementById('post-list');
+        var search = document.getElementById('post-search');
+        var statusBox = document.getElementById('filter-status');
+        var statusText = document.getElementById('filter-status-text');
+        var emptyTip = document.getElementById('empty-tip');
+        if (!list || !search) return;
+
+        var rows = Array.prototype.slice.call(list.querySelectorAll('.post-row'));
+        var params = new URLSearchParams(location.search);
+        var tag = params.get('tag');
+        var category = params.get('category');
+        var query = params.get('q') || '';
+
+        if (query) search.value = query;
+
+        function apply() {
+          var keyword = search.value.trim().toLowerCase();
+          var visible = 0;
+
+          rows.forEach(function (row) {
+            var text = (row.getAttribute('data-search') || '').toLowerCase();
+            var rowTags = (row.getAttribute('data-tags') || '').split(',');
+            var rowCategory = row.getAttribute('data-category') || '';
+
+            var matchKeyword = !keyword || text.indexOf(keyword) !== -1;
+            var matchTag = !tag || rowTags.indexOf(tag) !== -1;
+            var matchCategory = !category || rowCategory === category;
+
+            var show = matchKeyword && matchTag && matchCategory;
+            row.hidden = !show;
+            if (show) visible += 1;
+          });
+
+          var parts = [];
+          if (category) parts.push('分类：' + category);
+          if (tag) parts.push('标签：' + tag);
+          if (keyword) parts.push('关键字：' + search.value.trim());
+
+          if (statusBox && statusText) {
+            if (parts.length > 0) {
+              statusBox.hidden = false;
+              statusText.innerHTML =
+                '当前筛选 — ' + parts.join(' · ') + '，共 ' + visible + ' 篇。 <a href="' +
+                list.getAttribute('data-reset') + '">清除筛选</a>';
+            } else {
+              statusBox.hidden = true;
+            }
+          }
+
+          if (emptyTip) emptyTip.hidden = visible > 0;
+        }
+
+        search.addEventListener('input', apply);
+        apply();
+      })();
+    </script>
+  </div>
+</BaseLayout>

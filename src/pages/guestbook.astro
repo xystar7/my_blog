@@ -1,0 +1,193 @@
+---
+/**
+ * 留言板：展示已审核留言 + 提交表单
+ * 提交方式：配置了 submitEndpoint 则直接 POST；否则打开预填的 GitHub Issue，
+ * 站长在管理后台「从 Issue 导入」后显示。
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import site from '../data/site.json';
+import guestbook from '../data/guestbook.json';
+import { url } from '../lib/site';
+
+const messages = [...guestbook.messages].sort((a, b) => (a.date < b.date ? 1 : -1));
+const endpoint = site.guestbook.submitEndpoint || '';
+---
+
+<BaseLayout
+  title="留言板"
+  description={`在${site.title}留言板写下你的想法`}
+  statusLeft={`共 ${messages.length} 条留言`}
+  statusRight="留言板"
+>
+  <aside class="sidebar">
+    <Panel title="留言须知">
+      <p>{guestbook.intro}</p>
+      <p>请保持友善，留言会公开显示。</p>
+    </Panel>
+
+    <Panel title="提交方式">
+      <p>{endpoint ? '本站已配置留言接口，提交后直接进入待审核列表。' : '本站为纯静态站点，留言通过 GitHub Issue 提交，站长确认后显示。'}</p>
+    </Panel>
+
+    <Panel title="系统任务">
+      <a class="panel-link" href={url('/admin/?tab=guestbook')}>
+        <Icon name="chat" />
+        <span>在后台管理留言</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=data&file=guestbook')}>
+        <Icon name="edit" />
+        <span>直接编辑留言数据</span>
+      </a>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <h1>留言板</h1>
+    <p>{guestbook.intro}</p>
+
+    <form
+      id="guestbook-form"
+      data-endpoint={endpoint}
+      data-owner={site.repo.owner}
+      data-repo={site.repo.name}
+      data-label={site.guestbook.issueLabel}
+    >
+      <fieldset class="groupbox">
+      <legend>写留言</legend>
+
+      <div class="xp-field">
+        <label for="gb-name">昵称 *</label>
+        <input class="xp-input" id="gb-name" name="name" type="text" maxlength="40" required />
+      </div>
+
+      <div class="xp-field">
+        <label for="gb-website">网站（可选）</label>
+        <input class="xp-input" id="gb-website" name="website" type="url" placeholder="https://" />
+      </div>
+
+      <div class="xp-field">
+        <label for="gb-content">留言内容 *</label>
+        <textarea class="xp-textarea" id="gb-content" name="content" maxlength="600" required></textarea>
+        <p class="xp-hint">最多 600 字。</p>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+        <button class="xp-btn primary" type="submit" id="gb-submit">
+          <Icon name="chat" class="ico" />
+          <span>提交留言</span>
+        </button>
+        <button class="xp-btn" type="reset">清空</button>
+      </div>
+
+      <div class="notice" id="gb-status" hidden>
+        <Icon name="info" class="ico" />
+        <div id="gb-status-text"></div>
+      </div>
+      </fieldset>
+    </form>
+
+    <h2 class="section-title">全部留言（{messages.length}）</h2>
+
+    {
+      messages.length > 0 ? (
+        <ul class="gb-list">
+          {messages.map((item) => (
+            <li class="gb-item">
+              <div class="gb-avatar">{item.name.slice(0, 1)}</div>
+              <div class="gb-body">
+                <div class="gb-head">
+                  {item.website ? (
+                    <a class="gb-name" href={item.website} target="_blank" rel="noopener nofollow">
+                      {item.name}
+                    </a>
+                  ) : (
+                    <span class="gb-name">{item.name}</span>
+                  )}
+                  <span class="gb-date">{item.date}</span>
+                </div>
+                <p class="gb-content">{item.content}</p>
+                {item.reply && <div class="gb-reply">站长回复：{item.reply}</div>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="empty-tip">还没有留言，来写第一条吧。</div>
+      )
+    }
+
+    <script is:inline>
+      (function () {
+        var form = document.getElementById('guestbook-form');
+        var statusBox = document.getElementById('gb-status');
+        var statusText = document.getElementById('gb-status-text');
+        var submit = document.getElementById('gb-submit');
+        if (!form) return;
+
+        function show(message, isError) {
+          if (!statusBox || !statusText) return;
+          statusBox.hidden = false;
+          statusBox.className = isError ? 'notice error' : 'notice';
+          statusText.textContent = message;
+        }
+
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          var name = document.getElementById('gb-name').value.trim();
+          var website = document.getElementById('gb-website').value.trim();
+          var content = document.getElementById('gb-content').value.trim();
+
+          if (!name || !content) {
+            show('昵称和留言内容都不能为空。', true);
+            return;
+          }
+
+          var endpoint = form.getAttribute('data-endpoint');
+
+          if (endpoint) {
+            submit.disabled = true;
+            fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: name, website: website, content: content })
+            })
+              .then(function () {
+                show('留言已提交，站长确认后会显示在页面上。', false);
+                form.reset();
+              })
+              .catch(function () {
+                show('提交失败，请稍后重试，或直接到 GitHub 提交 Issue。', true);
+              })
+              .then(function () {
+                submit.disabled = false;
+              });
+            return;
+          }
+
+          var owner = form.getAttribute('data-owner');
+          var repo = form.getAttribute('data-repo');
+          var label = form.getAttribute('data-label') || '';
+          var title = '留言：' + name;
+          var body = [
+            '昵称：' + name,
+            '网站：' + (website || '（未填写）'),
+            '',
+            content
+          ].join('\n');
+
+          var params = new URLSearchParams({ title: title, body: body });
+          if (label) params.set('labels', label);
+          var issueUrl = 'https://github.com/' + owner + '/' + repo + '/issues/new?' + params.toString();
+
+          window.open(issueUrl, '_blank', 'noopener');
+          show(
+            '已在新标签页打开 GitHub 提交页，点击提交即可。站长确认后留言会出现在下方。',
+            false
+          );
+        });
+      })();
+    </script>
+  </div>
+</BaseLayout>

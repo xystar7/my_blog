@@ -1,0 +1,41 @@
+{
+  "name": "边缘人",
+  "title": "写代码的 / 读闲书的 / 长期在线",
+  "location": "中国 · 某座省会城市",
+  "occupation": "前端开发",
+  "email": "hello@example.com",
+  "github": "https://github.com/xystar7",
+  "motto": "把复杂的东西做简单，把简单的东西做耐看。",
+  "avatarText": "边",
+  "bio": [
+    "你好，我是「网络边缘」的主人。白天写代码，晚上读书、折腾自己的小项目，偶尔写点没人看的长文。",
+    "这个博客建于 2026 年，用 Astro 写成，静态部署在 GitHub Pages 上。界面刻意做成了千禧年 PC 的样子——因为那是我第一次接触网络的年代。",
+    "「网络边缘」有两层意思：一层是技术上的边缘节点，一层是生活里网络与现实的交界处。写的东西大多在这条线上。"
+  ],
+  "fields": [
+    { "label": "常驻", "value": "中国 · 某座省会城市" },
+    { "label": "职业", "value": "前端开发" },
+    { "label": "技术栈", "value": "TypeScript / Astro / Node.js / CSS" },
+    { "label": "邮箱", "value": "hello@example.com" },
+    { "label": "GitHub", "value": "https://github.com/xystar7" }
+  ],
+  "skills": [
+    { "name": "前端工程", "level": 85 },
+    { "name": "静态站点 / Astro", "level": 75 },
+    { "name": "Node.js 工具链", "level": 65 },
+    { "name": "写作与表达", "level": 60 }
+  ],
+  "interests": ["复古界面", "网络协议", "读书笔记", "独立开发", "数码怀旧"],
+  "timeline": [
+    { "year": "2026", "event": "用 Astro 重写博客，搬到 GitHub Pages，取名「网络边缘」。" },
+    { "year": "2023", "event": "开始认真写技术博客，累计写了四十多篇。" },
+    { "year": "2020", "event": "第一份前端工作，开始接触工程化。" },
+    { "year": "2005", "event": "家里第一台电脑，Windows XP，开始拨号上网。" }
+  ],
+  "aboutSite": [
+    "框架：Astro（纯静态输出，无后端）",
+    "样式：手写 CSS，复刻 Windows XP Luna 风格，银白 + 蓝",
+    "管理：/admin 后台基于 GitHub API，直接向仓库提交内容与代码",
+    "部署：GitHub Actions 自动构建并发布到 GitHub Pages"
+  ]
+}

@@ -1,0 +1,76 @@
+---
+/**
+ * 友情链接页
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import site from '../data/site.json';
+import links from '../data/links.json';
+import { url } from '../lib/site';
+
+const total = links.groups.reduce((sum, group) => sum + group.items.length, 0);
+---
+
+<BaseLayout
+  title="友情链接"
+  description={`${site.title}的友情链接`}
+  statusLeft={`共 ${links.groups.length} 组 · ${total} 个链接`}
+  statusRight="友情链接"
+>
+  <aside class="sidebar">
+    <Panel title="交换友链">
+      <p>{links.apply}</p>
+      <a class="panel-link" href={url('/guestbook')}>
+        <Icon name="chat" />
+        <span>去留言板申请</span>
+      </a>
+    </Panel>
+
+    <Panel title="本站信息">
+      <p>名称：{site.title}</p>
+      <p>地址：{site.siteUrl}</p>
+      <p>简介：{site.subtitle}</p>
+    </Panel>
+
+    <Panel title="系统任务">
+      <a class="panel-link" href={url('/admin/?tab=data&file=links')}>
+        <Icon name="edit" />
+        <span>在后台增删友链</span>
+      </a>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <h1>友情链接</h1>
+    <p>{links.intro}</p>
+
+    {
+      links.groups.map((group) => (
+        <section>
+          <h2 class="section-title">{group.name}</h2>
+          <div class="icon-grid">
+            {group.items.map((item) => (
+              <a class="icon-card" href={item.url} target="_blank" rel="noopener">
+                <span class="ico">
+                  <Icon name="globe" />
+                </span>
+                <span>
+                  <span class="name">{item.name}</span>
+                  {item.tag && <span class="tag" style="margin-left: 6px;">{item.tag}</span>}
+                  <br />
+                  <span class="desc">{item.desc}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+
+    <div class="notice">
+      <Icon name="info" class="ico" />
+      <div>{links.apply}</div>
+    </div>
+  </div>
+</BaseLayout>
