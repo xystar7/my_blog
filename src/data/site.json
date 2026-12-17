@@ -16,7 +16,8 @@
     { "label": "个人简介", "href": "/about", "icon": "user" },
     { "label": "文章", "href": "/posts", "icon": "doc" },
     { "label": "友情链接", "href": "/links", "icon": "link" },
-    { "label": "留言板", "href": "/guestbook", "icon": "chat" }
+    { "label": "留言板", "href": "/guestbook", "icon": "chat" },
+    { "label": "媒体", "href": "/media", "icon": "image" }
   ],
   "guestbook": {
     "submitEndpoint": "",

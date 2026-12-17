@@ -20,6 +20,16 @@ export function asset(path: string): string {
   return url(path);
 }
 
+/** 图片地址：支持站内绝对路径、完整 URL，并避免重复添加 base 前缀 */
+export function publicImageUrl(path: string): string {
+  const value = String(path || '').trim();
+  if (!value) return '';
+  if (/^(https?:)?\/\//i.test(value)) return value;
+  const clean = value.startsWith('/') ? value : `/${value}`;
+  if (basePrefix && (clean === basePrefix || clean.startsWith(`${basePrefix}/`))) return clean;
+  return url(clean);
+}
+
 /** 判断导航项是否处于激活状态 */
 export function isActive(pathname: string, href: string): boolean {
   const normalize = (value: string) => {

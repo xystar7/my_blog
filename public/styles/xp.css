@@ -1062,6 +1062,21 @@ img {
   text-shadow: 1px 1px 2px rgba(0, 0, 40, 0.5);
 }
 
+.avatar.has-image {
+  overflow: hidden;
+  padding: 0;
+  background: #fff;
+}
+
+.avatar.has-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  background: #fff;
+}
+
 .profile-head .name {
   margin: 0 0 2px;
   font-size: 20px;
@@ -1459,5 +1474,224 @@ img {
 
   .nav-link {
     padding: 3px 7px;
+  }
+}
+
+/* ---------- 媒体浏览 ---------- */
+.media-summary {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.media-grid > li {
+  min-width: 0;
+}
+
+.content .media-grid {
+  padding-left: 0;
+}
+
+.media-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--silver-300);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink-900);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.media-card:hover {
+  border-color: var(--blue-400);
+  box-shadow: 0 2px 6px rgba(0, 32, 96, 0.16);
+}
+
+.media-card:focus-visible {
+  outline: 2px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+.media-thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #eef2fa;
+}
+
+.media-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+  background: #fff;
+  transition: transform 0.18s ease;
+}
+
+.media-card:hover .media-thumb img {
+  transform: scale(1.03);
+}
+
+.media-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 8px 7px;
+}
+
+.media-name {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-meta {
+  color: var(--ink-500);
+  font-size: 11px;
+}
+
+.media-lightbox {
+  width: min(960px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #6f8fd6;
+  border-radius: 6px;
+  background: #f7faff;
+  color: var(--ink-900);
+  box-shadow: 0 16px 48px rgba(4, 20, 52, 0.55);
+}
+
+.media-lightbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.media-lightbox::backdrop {
+  background: rgba(8, 22, 52, 0.68);
+}
+
+.media-lightbox-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-bottom: 1px solid #b9c6dc;
+  background: linear-gradient(180deg, #f7faff, #dfe8f8);
+}
+
+.media-lightbox-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--blue-900);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-lightbox-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  overflow: hidden;
+  background: #0c1a33;
+}
+
+.media-lightbox-stage img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 190px);
+  object-fit: contain;
+  border: 0;
+  background: #0c1a33;
+}
+
+.media-lightbox-nav {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid #7da2ce;
+  border-radius: 4px;
+  background: rgba(238, 245, 255, 0.9);
+  color: var(--blue-900);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.media-lightbox-nav:hover {
+  background: #fff;
+}
+
+.media-lightbox-nav[hidden] {
+  display: none;
+}
+
+.media-lightbox-foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-top: 1px solid #b9c6dc;
+}
+
+.media-lightbox-meta,
+.media-lightbox-count {
+  color: var(--ink-500);
+  font-size: 12px;
+}
+
+.media-lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  .media-lightbox-stage {
+    gap: 2px;
+    padding: 8px 2px;
+  }
+
+  .media-lightbox-nav {
+    width: 28px;
+    height: 46px;
   }
 }

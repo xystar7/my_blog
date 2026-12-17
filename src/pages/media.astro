@@ -1,0 +1,181 @@
+---
+/**
+ * 媒体浏览页：构建时扫描 public/uploads 下的公开图片，点击可查看大图。
+ * 预览用原生 <dialog> + 少量脚本实现，不引入额外依赖。
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Panel from '../components/Panel.astro';
+import site from '../data/site.json';
+import { getMediaImages, formatFileSize } from '../lib/media';
+import { url, asset } from '../lib/site';
+
+const images = getMediaImages().map((image) => ({
+  name: image.name,
+  size: formatFileSize(image.size),
+  src: asset('/uploads/' + encodeURIComponent(image.name))
+}));
+---
+
+<BaseLayout
+  title="媒体浏览"
+  description={`${site.title}的公开图片库`}
+  statusLeft={`共 ${images.length} 张公开图片`}
+  statusRight="媒体浏览"
+>
+  <aside class="sidebar">
+    <Panel title="浏览提示">
+      <p>这里展示站点公开的上传图片，点击任意图片可以查看大图。</p>
+      <p>预览时可用键盘 ← → 切换，按 Esc 或点击空白处关闭。</p>
+    </Panel>
+
+    <Panel title="系统任务">
+      <a class="panel-link" href={url('/admin/?tab=media')}>
+        <Icon name="upload" />
+        <span>上传新图片</span>
+      </a>
+      <a class="panel-link" href={url('/admin/?tab=data&file=profile')}>
+        <Icon name="user" />
+        <span>设置个人简介头像</span>
+      </a>
+    </Panel>
+  </aside>
+
+  <div class="content">
+    <h1>媒体浏览</h1>
+    <p>站点公开的图片都收集在这里，当前共 <strong>{images.length}</strong> 张。</p>
+
+    {
+      images.length === 0 ? (
+        <div class="empty-tip">
+          还没有公开图片。站长可以到
+          <a href={url('/admin/?tab=media')}>管理后台的「媒体」</a>
+          上传。
+        </div>
+      ) : (
+        <>
+          <div class="media-summary muted">按文件名倒序展示 · 点击图片查看大图</div>
+          <ul class="media-grid" aria-label="媒体图片列表">
+            {images.map((image) => (
+              <li>
+                <button
+                  class="media-card"
+                  type="button"
+                  data-media-open
+                  data-src={image.src}
+                  data-name={image.name}
+                  data-size={image.size}
+                  aria-label={`查看大图：${image.name}`}
+                >
+                  <span class="media-thumb">
+                    <img src={image.src} alt={image.name} loading="lazy" decoding="async" />
+                  </span>
+                  <span class="media-info">
+                    <span class="media-name" title={image.name}>{image.name}</span>
+                    <span class="media-meta">{image.size}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+
+    <div class="notice">
+      <Icon name="info" class="ico" />
+      <div>
+        图片来自管理后台的「媒体」上传；也可以在后台「站点数据 → 个人简介」中，把其中一张选作个人简介头像。
+      </div>
+    </div>
+  </div>
+
+  <dialog class="media-lightbox" id="media-lightbox" aria-label="图片大图预览">
+    <div class="media-lightbox-head">
+      <span class="media-lightbox-title" id="media-lightbox-title"></span>
+      <button class="xp-btn small" type="button" data-media-close>关闭</button>
+    </div>
+    <div class="media-lightbox-stage">
+      <button class="media-lightbox-nav" type="button" data-media-prev aria-label="上一张">‹</button>
+      <img id="media-lightbox-img" alt="" />
+      <button class="media-lightbox-nav" type="button" data-media-next aria-label="下一张">›</button>
+    </div>
+    <div class="media-lightbox-foot">
+      <span class="media-lightbox-meta" id="media-lightbox-meta"></span>
+      <span class="media-lightbox-actions">
+        <span class="media-lightbox-count" id="media-lightbox-count"></span>
+        <a class="xp-btn small" id="media-lightbox-original" target="_blank" rel="noopener">打开原图</a>
+      </span>
+    </div>
+  </dialog>
+
+  <script>
+  (function () {
+    var dialog = document.getElementById('media-lightbox');
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-media-open]'));
+    if (!dialog || buttons.length === 0) return;
+
+    var image = document.getElementById('media-lightbox-img');
+    var title = document.getElementById('media-lightbox-title');
+    var meta = document.getElementById('media-lightbox-meta');
+    var original = document.getElementById('media-lightbox-original');
+    var count = document.getElementById('media-lightbox-count');
+    var prev = dialog.querySelector('[data-media-prev]');
+    var next = dialog.querySelector('[data-media-next]');
+    var current = 0;
+
+    if (buttons.length < 2 && prev && next) {
+      prev.hidden = true;
+      next.hidden = true;
+      if (count) count.hidden = true;
+    }
+
+    function show(index) {
+      current = (index + buttons.length) % buttons.length;
+      var button = buttons[current];
+      var name = button.getAttribute('data-name') || '';
+      var src = button.getAttribute('data-src') || '';
+      image.src = src;
+      image.alt = name;
+      title.textContent = name;
+      meta.textContent = button.getAttribute('data-size') || '';
+      if (original) original.href = src;
+      if (count) count.textContent = current + 1 + ' / ' + buttons.length;
+    }
+
+    buttons.forEach(function (button, index) {
+      button.addEventListener('click', function () {
+        show(index);
+        dialog.showModal();
+      });
+    });
+
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog || event.target.closest('[data-media-close]')) {
+        dialog.close();
+      }
+    });
+
+    if (prev) {
+      prev.addEventListener('click', function () {
+        show(current - 1);
+      });
+    }
+    if (next) {
+      next.addEventListener('click', function () {
+        show(current + 1);
+      });
+    }
+
+    dialog.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        show(current - 1);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(current + 1);
+      }
+    });
+  })();
+  </script>
+</BaseLayout>

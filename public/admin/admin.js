@@ -18,6 +18,7 @@
     { path: 'src/data/guestbook.json', label: '留言数据 guestbook.json' }
   ];
   var TEXT_FILE = /\.(astro|ts|tsx|js|mjs|cjs|jsx|json|md|mdx|css|scss|html|htm|yml|yaml|toml|txt|svg|xml|gitignore|lock|example)$/i;
+  var IMAGE_FILE = /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i;
   var CODE_ROOTS = ['src/', 'public/', '.github/', 'astro.config.mjs', 'package.json', 'tsconfig.json', 'README.md', '.gitignore'];
 
   var ICONS = {
@@ -671,6 +672,17 @@
       /* 读取失败不影响使用 */
     }
 
+    // 支持站内链接 ?tab=data&file=profile 直接打开对应的数据文件
+    var wantedDataFile = params.get('file');
+    if (wantedDataFile) {
+      var shortDataName = wantedDataFile.replace(/^src\/data\//, '').replace(/\.json$/i, '');
+      DATA_FILES.forEach(function (item) {
+        if (item.path === wantedDataFile || item.path === 'src/data/' + shortDataName + '.json') {
+          store.dataPath = item.path;
+        }
+      });
+    }
+
     var wanted = params.get('tab');
     if (wanted && TABS.some(function (tab) { return tab.id === wanted; })) activeTab = wanted;
     render();
@@ -1224,11 +1236,14 @@
     } catch (error) {
       files = [];
     }
+    files.sort(function (a, b) {
+      return a.name < b.name ? 1 : a.name > b.name ? -1 : 0;
+    });
 
     var html =
       '<div class="row between">' +
       '<div><h1 class="section-title" style="margin:0;border:0;">媒体库</h1>' +
-      '<div class="muted">图片上传到 <span class="mono">' + UPLOAD_DIR + '</span>，可直接复制 Markdown 链接插入文章。</div></div>' +
+      '<div class="muted">图片上传到 <span class="mono">' + UPLOAD_DIR + '</span>，可复制 Markdown 链接，或设为个人简介头像。</div></div>' +
       '<button class="xp-btn" type="button" data-act="refresh">' + icon('search') + '<span>刷新</span></button>' +
       '</div>';
 
@@ -1242,14 +1257,17 @@
     if (files.length === 0) {
       html += '<div class="empty-tip">还没有上传过图片。</div>';
     } else {
-      html += '<table class="table"><thead><tr><th style="width:90px;">预览</th><th>文件名</th><th style="width:90px;">大小</th><th style="width:210px;">操作</th></tr></thead><tbody>';
+      html += '<table class="table"><thead><tr><th style="width:90px;">预览</th><th>文件名</th><th style="width:90px;">大小</th><th style="width:270px;">操作</th></tr></thead><tbody>';
       files.forEach(function (file) {
-        var isImage = /\.(png|jpe?g|gif|webp|svg)$/i.test(file.name);
+        var isImage = IMAGE_FILE.test(file.name);
         html +=
           '<tr><td>' +
           (isImage ? '<img class="thumb" src="' + esc(rawUrl(UPLOAD_DIR + '/' + file.name)) + '" alt="" />' : '') +
           '</td><td class="mono">' + esc(file.name) + '</td><td>' + esc(formatBytes(file.size)) + '</td>' +
           '<td><div class="row">' +
+          (isImage
+            ? '<button class="xp-btn small" type="button" data-act="media-avatar" data-file="' + esc(file.name) + '">' + icon('user') + '<span>设为头像</span></button>'
+            : '') +
           '<button class="xp-btn small" type="button" data-act="media-copy" data-file="' + esc(file.name) + '">复制链接</button>' +
           '<button class="xp-btn small danger" type="button" data-act="media-delete" data-file="' + esc(file.name) + '" data-sha="' + esc(file.sha) + '">删除</button>' +
           '</div></td></tr>';
@@ -1318,10 +1336,67 @@
   /* 站点数据（JSON 表单）                                                */
   /* ------------------------------------------------------------------ */
 
+  function avatarImageSrc(value) {
+    var text = String(value || '').trim();
+    if (!text) return '';
+    if (/^(https?:)?\/\//i.test(text)) return text;
+    if (text.charAt(0) !== '/') text = '/' + text;
+    var base = store.basePath && store.basePath !== '/' ? store.basePath.replace(/\/$/, '') : '';
+    if (base && (text === base || text.indexOf(base + '/') === 0)) return text;
+    return sitePath(text);
+  }
+
+  function avatarFallbackText() {
+    var field = document.getElementById('data-avatarText');
+    if (field) return field.value || '头像';
+    return (store.dataObject && store.dataObject.avatarText) || '头像';
+  }
+
+  function updateAvatarPreview() {
+    var preview = document.getElementById('avatar-preview');
+    var input = document.getElementById('data-avatarImage');
+    if (!preview || !input) return;
+    var src = avatarImageSrc(input.value);
+    preview.classList.toggle('has-image', Boolean(src));
+    if (src) {
+      preview.innerHTML = '<img src="' + esc(src) + '" alt="个人简介头像预览" />';
+    } else {
+      preview.textContent = avatarFallbackText();
+    }
+  }
+
+  function avatarPanelHtml(data) {
+    var value = typeof data.avatarImage === 'string' ? data.avatarImage : '';
+    var src = avatarImageSrc(value);
+    return (
+      '<div class="panel-box avatar-panel">' +
+      '<header><span>个人简介头像</span><span class="muted" style="font-weight:400;font-size:12px;">显示在个人简介页的姓名旁</span></header>' +
+      '<div class="body avatar-panel-body">' +
+      '<div class="avatar-preview' + (src ? ' has-image' : '') + '" id="avatar-preview">' +
+      (src ? '<img src="' + esc(src) + '" alt="个人简介头像预览" />' : esc(data.avatarText || '头像')) +
+      '</div>' +
+      '<div class="grow">' +
+      '<div class="xp-field">' +
+      '<label for="data-avatarImage">头像图片 avatarImage</label>' +
+      '<input class="xp-input" id="data-avatarImage" data-data-key="avatarImage" data-data-type="string" value="' + esc(value) + '" placeholder="/uploads/图片文件名.jpg" />' +
+      '<p class="xp-hint">可从媒体库选择图片，也可填写 /uploads/… 站内路径或完整图片 URL；留空则显示上面的文字头像 avatarText。</p>' +
+      '</div>' +
+      '<div class="row">' +
+      '<button class="xp-btn primary" type="button" data-act="avatar-pick">' + icon('image') + '<span>从媒体库选择</span></button>' +
+      '<button class="xp-btn" type="button" data-act="avatar-clear">' + icon('trash') + '<span>清除头像</span></button>' +
+      '<span class="muted">选择后点右上角「保存并提交」生效。</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
   async function renderData() {
     view.innerHTML = loading('正在读取数据文件……');
 
     var path = store.dataPath || DATA_FILES[0].path;
+    var isProfile = path === 'src/data/profile.json';
     var file = await getFile(path);
     if (!file) throw new Error('找不到文件：' + path);
 
@@ -1348,8 +1423,11 @@
       '<button class="xp-btn primary" type="button" data-act="data-save">' + icon('save') + '<span>保存并提交</span></button>' +
       '</div></div>';
 
+    if (isProfile) html += avatarPanelHtml(data);
+
     html += '<div class="form-grid">';
     Object.keys(data).forEach(function (key) {
+      if (isProfile && key === 'avatarImage') return;
       var value = data[key];
       var id = 'data-' + key;
       if (typeof value === 'string') {
@@ -1382,6 +1460,12 @@
         renderData();
       });
     }
+    if (isProfile) {
+      var avatarInput = document.getElementById('data-avatarImage');
+      if (avatarInput) avatarInput.addEventListener('input', updateAvatarPreview);
+      var avatarTextInput = document.getElementById('data-avatarText');
+      if (avatarTextInput) avatarTextInput.addEventListener('input', updateAvatarPreview);
+    }
     setStatus('正在编辑：' + path);
   }
 
@@ -1411,6 +1495,121 @@
     await putFile(path, JSON.stringify(data, null, 2) + '\n', 'content: 更新 ' + path, store.dataSha);
     flash('已提交：' + path);
     renderData();
+  }
+
+  async function openAvatarPicker() {
+    var input = document.getElementById('data-avatarImage');
+    if (!input) return;
+
+    setStatus('正在读取媒体库……');
+    var entries = await listDir(UPLOAD_DIR);
+    var files = entries.filter(function (entry) {
+      return entry.type === 'file' && IMAGE_FILE.test(entry.name);
+    });
+    files.sort(function (a, b) {
+      return a.name < b.name ? 1 : a.name > b.name ? -1 : 0;
+    });
+
+    var previous = document.getElementById('avatar-picker-dialog');
+    if (previous) previous.remove();
+
+    var current = input.value.trim();
+    var cards = files
+      .map(function (file) {
+        var value = '/uploads/' + file.name;
+        var selected = value === current;
+        return (
+          '<button class="avatar-picker-item' + (selected ? ' selected' : '') +
+          '" type="button" data-picker-item data-picker-path="' + esc(value) + '" aria-pressed="' + (selected ? 'true' : 'false') + '">' +
+          '<span class="avatar-picker-thumb"><img src="' + esc(rawUrl(UPLOAD_DIR + '/' + file.name)) + '" alt="" loading="lazy" /></span>' +
+          '<span class="avatar-picker-name">' + esc(file.name) + '</span>' +
+          '<span class="avatar-picker-meta">' + esc(formatBytes(file.size)) + '</span>' +
+          '</button>'
+        );
+      })
+      .join('');
+
+    var dialog = document.createElement('dialog');
+    dialog.id = 'avatar-picker-dialog';
+    dialog.className = 'avatar-picker';
+    dialog.setAttribute('aria-label', '从媒体库选择个人简介头像');
+    dialog.innerHTML =
+      '<div class="avatar-picker-head">' +
+      '<div><strong>从媒体库选择头像</strong><div class="muted">共 ' + files.length + ' 张图片 · 点击图片即可选中</div></div>' +
+      '<button class="xp-btn small" type="button" data-picker-close>关闭</button>' +
+      '</div>' +
+      '<div class="avatar-picker-body">' +
+      (files.length
+        ? '<div class="avatar-picker-grid">' + cards + '</div>'
+        : '<div class="empty-tip">媒体库还没有图片。请先到「媒体」上传一张图片。</div>') +
+      '</div>' +
+      '<div class="avatar-picker-foot">' +
+      '<span class="muted">选中后还要返回数据页点击「保存并提交」。</span>' +
+      '<button class="xp-btn small" type="button" data-picker-go-media>' + icon('image') + '<span>管理媒体</span></button>' +
+      '</div>';
+
+    document.body.appendChild(dialog);
+
+    dialog.addEventListener('click', function (event) {
+      if (!(event.target instanceof Element)) return;
+      if (event.target === dialog || event.target.closest('[data-picker-close]')) {
+        dialog.close();
+        return;
+      }
+      if (event.target.closest('[data-picker-go-media]')) {
+        dialog.close();
+        activeTab = 'media';
+        render();
+        return;
+      }
+      var item = event.target.closest('[data-picker-item]');
+      if (item) {
+        input.value = item.getAttribute('data-picker-path') || '';
+        updateAvatarPreview();
+        dialog.close();
+        input.focus();
+        flash('已选择头像：' + input.value + '。点击右上角「保存并提交」后生效。');
+        setStatus('已选择头像，等待保存：' + input.value);
+      }
+    });
+
+    dialog.addEventListener('close', function () {
+      if (dialog.parentNode) dialog.parentNode.removeChild(dialog);
+    });
+
+    dialog.showModal();
+    setStatus('请选择个人简介头像 · 共 ' + files.length + ' 张图片');
+  }
+
+  async function setProfileAvatarFromMedia(name) {
+    if (!name) return;
+    setStatus('正在设置个人简介头像……');
+    var value = '/uploads/' + name;
+    var file = await getFile('src/data/profile.json');
+    if (!file) throw new Error('找不到文件：src/data/profile.json');
+
+    var data;
+    try {
+      data = JSON.parse(file.content);
+    } catch (error) {
+      throw new Error('profile.json 解析失败：' + error.message);
+    }
+
+    if (data.avatarImage === value) {
+      flash('这张图片已经是个人简介头像。', 'warn');
+      setStatus('当前头像未改动');
+      return;
+    }
+
+    data.avatarImage = value;
+    await putFile(
+      'src/data/profile.json',
+      JSON.stringify(data, null, 2) + '\n',
+      'content: 更新个人简介头像',
+      file.sha
+    );
+    flash('已把「' + name + '」设为个人简介头像，部署完成后生效。');
+    setStatus('已提交头像：' + name);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1755,6 +1954,9 @@
         window.prompt('复制下面的 Markdown：', markdown);
       }
     },
+    'media-avatar': async function (el) {
+      await setProfileAvatarFromMedia(el.getAttribute('data-file'));
+    },
     'media-delete': async function (el) {
       var name = el.getAttribute('data-file');
       var sha = el.getAttribute('data-sha');
@@ -1768,6 +1970,17 @@
         flash('保存失败：' + error.message, 'error');
         setStatus('保存失败：' + error.message);
       });
+    },
+    'avatar-pick': function () {
+      return openAvatarPicker();
+    },
+    'avatar-clear': function () {
+      var input = document.getElementById('data-avatarImage');
+      if (!input) return;
+      input.value = '';
+      updateAvatarPreview();
+      input.focus();
+      setStatus('已清除头像设置，点击「保存并提交」后生效。');
     },
     'code-open': function (el) {
       openCodeFile(el.getAttribute('data-path'), false).catch(function (error) {

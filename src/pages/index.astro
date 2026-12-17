@@ -11,17 +11,19 @@ import guestbook from '../data/guestbook.json';
 import links from '../data/links.json';
 import { url } from '../lib/site';
 import { getPublishedPosts, collectTaxonomy } from '../lib/posts';
+import { getMediaImages } from '../lib/media';
 
 const posts = await getPublishedPosts();
 const { categories, tags } = collectTaxonomy(posts);
 const latest = posts.slice(0, 5);
 const linkCount = links.groups.reduce((sum, group) => sum + group.items.length, 0);
+const mediaCount = getMediaImages().length;
 ---
 
 <BaseLayout
   title="导航页"
   description={site.subtitle}
-  statusLeft={`共 ${posts.length} 篇文章 · ${categories.length} 个分类 · ${guestbook.messages.length} 条留言`}
+  statusLeft={`共 ${posts.length} 篇文章 · ${categories.length} 个分类 · ${guestbook.messages.length} 条留言 · ${mediaCount} 张图片`}
   statusRight="导航页"
 >
   <aside class="sidebar">
@@ -61,6 +63,7 @@ const linkCount = links.groups.reduce((sum, group) => sum + group.items.length, 
       <p>标签：{tags.length} 个</p>
       <p>友链：{linkCount} 个</p>
       <p>留言：{guestbook.messages.length} 条</p>
+      <p>图片：{mediaCount} 张</p>
     </Panel>
   </aside>
 
@@ -94,6 +97,7 @@ const linkCount = links.groups.reduce((sum, group) => sum + group.items.length, 
                 {item.href === '/posts' && `全部 ${posts.length} 篇文章`}
                 {item.href === '/links' && `常读的 ${linkCount} 个站点`}
                 {item.href === '/guestbook' && '写句话再走'}
+                {item.href === '/media' && `公开图片 ${mediaCount} 张，点击浏览大图`}
               </span>
             </span>
           </a>
