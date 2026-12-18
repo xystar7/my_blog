@@ -33,9 +33,9 @@ jobs:
 
       - name: 构建静态站点
         env:
-          # 用户站点（仓库名形如 xxx.github.io）时 base 为 /，项目站点时为 /仓库名
-          SITE_URL: https://${{ github.repository_owner }}.github.io
-          BASE_PATH: ${{ endsWith(github.event.repository.name, '.github.io') && '/' || format('/{0}', github.event.repository.name) }}
+          # 已绑定自定义域名 yaoxinmiao.cn，站点位于根路径
+          SITE_URL: https://yaoxinmiao.cn
+          BASE_PATH: /
         run: npm run build
 
       - name: 上传构建产物

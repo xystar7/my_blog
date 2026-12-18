@@ -48,7 +48,7 @@ public/
    - 其他仓库名：`https://你的用户名.github.io/仓库名/`（`base` 由 workflow 自动注入，无需手改）
 4. 打开 `src/data/site.json`，把 `repo.owner`、`repo.name`、`siteUrl` 改成自己的，提交即可。
 
-使用自定义域名时：在 `public/` 下新建 `CNAME` 文件写入域名，并修改 `.github/workflows/deploy.yml` 里的 `SITE_URL` 与 `BASE_PATH`（`BASE_PATH` 改成 `/`）。
+当前已绑定自定义域名 `https://yaoxinmiao.cn`：在仓库 **Settings → Pages → Custom domain** 填写 `yaoxinmiao.cn` 并保存，在域名服务商处把根域名 `@` 的 A 记录指向 GitHub Pages 的四个 IP、`www` 的 CNAME 指向 `xystar7.github.io`。代码里 `.github/workflows/deploy.yml` 的 `SITE_URL` 为 `https://yaoxinmiao.cn`、`BASE_PATH` 为 `/`，`src/data/site.json` 的 `siteUrl` 与 `basePath` 同步修改。本仓库通过 GitHub Actions 发布，不需要、也不应依赖 `public/CNAME` 文件。
 
 ## 管理后台怎么用
 
