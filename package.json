@@ -9,9 +9,17 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node tests/post-import.test.mjs",
+    "vendor:admin": "node scripts/sync-admin-vendor.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@joplin/turndown-plugin-gfm": "^1.0.71",
+    "jsdom": "^31.3.0",
+    "mammoth": "^1.13.1",
+    "turndown": "^7.2.5"
   }
 }

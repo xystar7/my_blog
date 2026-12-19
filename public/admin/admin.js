@@ -81,7 +81,8 @@
     codeSha: null,
     dataPath: DATA_FILES[0].path,
     tree: null,
-    basePath: '/'
+    basePath: '/',
+    importImages: []
   };
 
   /* ------------------------------------------------------------------ */
@@ -846,6 +847,7 @@
 
   async function renderPostEditor(fileName, isNew) {
     view.innerHTML = loading('正在打开文章……');
+    store.importImages = [];
 
     var meta = {
       title: '',
@@ -879,9 +881,15 @@
       '<div class="muted">保存会重写 frontmatter 为标准格式。</div></div>' +
       '<div class="row">' +
       '<button class="xp-btn" type="button" data-act="tab" data-tab="posts">' + icon('back') + '<span>返回列表</span></button>' +
+      '<button class="xp-btn" type="button" data-act="post-import">' + icon('upload') + '<span>导入文件</span></button>' +
       '<button class="xp-btn" type="button" data-act="post-preview">' + icon('search') + '<span>预览</span></button>' +
       '<button class="xp-btn primary" type="button" data-act="post-save">' + icon('save') + '<span>保存并提交</span></button>' +
       '</div></div>';
+
+    html +=
+      '<input type="file" id="post-import-input" accept=".docx,.doc,.txt,.text,.md,.markdown,.html,.htm" hidden />' +
+      '<div class="notice" id="post-import-status" hidden></div>' +
+      '<div class="muted" style="margin:-2px 0 12px;">支持导入 .docx、.txt、.md、.html（最大 20 MB），会填充下面的表单但不直接发布；旧版 .doc 请先另存为 .docx。</div>';
 
     html +=
       '<div class="form-grid">' +
@@ -959,13 +967,92 @@
 
     var message = (isSameFile ? 'docs: 更新文章 ' : 'docs: 新增文章 ') + fileName;
     setStatus('正在提交……');
-    await putFile(path, buildPostFile(form.meta, form.body), message, sha);
+    var body = form.body;
+    if (store.importImages && store.importImages.length) {
+      body = await uploadImportedImages(body);
+      setStatus('正在提交……');
+    }
+    await putFile(path, buildPostFile(form.meta, body), message, sha);
     if (store.postFile && !isSameFile) {
       flash('已另存为新文件，原文件 ' + store.postFile + ' 仍然保留，不需要的话请在列表里删除。', 'warn');
     }
     flash('已提交：' + path + '。GitHub Actions 会在几分钟内完成部署。');
     store.postFile = fileName;
     await renderPostEditor(fileName, false);
+  }
+
+  function postImportNotice(message, warnings, tone) {
+    var box = document.getElementById('post-import-status');
+    if (!box) return;
+    box.hidden = false;
+    box.className = 'notice' + (tone === 'error' ? ' error' : warnings && warnings.length ? ' warn' : '');
+    box.innerHTML = '<div>' + [message].concat(warnings || []).map(esc).join('<br>') + '</div>';
+  }
+
+  async function uploadImportedImages(body) {
+    var images = store.importImages.slice();
+    for (var i = 0; i < images.length; i++) {
+      var image = images[i];
+      var suffix = Date.now().toString(36) + '-' + i + '-' + Math.random().toString(36).slice(2, 9);
+      var name = 'post-' + suffix + '.' + image.extension;
+      var path = UPLOAD_DIR + '/' + name;
+      setStatus('正在上传文章图片 ' + (i + 1) + '/' + images.length + '……');
+      try {
+        var existing = await getFile(path);
+        await putFile(path, image.base64, 'chore: 上传文章图片 ' + name, existing ? existing.sha : null, true);
+      } catch (error) {
+        throw new Error('图片 ' + (i + 1) + '/' + images.length + ' 上传失败：' + error.message);
+      }
+      body = window.PostImport.replaceImageTokens(body, [image], sitePath('/uploads/' + name));
+      store.importImages = store.importImages.filter(function (item) {
+        return item.token !== image.token;
+      });
+      var bodyInput = document.getElementById('post-body');
+      if (bodyInput) bodyInput.value = body;
+    }
+    return body;
+  }
+
+  async function importPostFile(file) {
+    if (!window.PostImport) {
+      postImportNotice('导入组件未加载，请刷新后台页面后重试。', [], 'error');
+      return;
+    }
+    var currentTitle = document.getElementById('post-title');
+    var currentBody = document.getElementById('post-body');
+    var hasContent = (currentTitle && currentTitle.value.trim()) || (currentBody && currentBody.value.trim());
+    if (hasContent && !window.confirm('导入会覆盖当前编辑区中的标题、正文和其他字段，是否继续？')) return;
+
+    postImportNotice('正在读取并转换 ' + file.name + '……', []);
+    setStatus('正在导入 ' + file.name + '……');
+    try {
+      var result = await window.PostImport.importFile(file);
+      document.getElementById('post-title').value = result.title;
+      document.getElementById('post-desc').value = result.meta.description || '';
+      document.getElementById('post-date').value = result.meta.pubDate || today();
+      document.getElementById('post-updated').value = result.meta.updatedDate || '';
+      document.getElementById('post-category').value = result.meta.category || '随笔';
+      document.getElementById('post-tags').value = (result.meta.tags || []).join(', ');
+      document.getElementById('post-draft').checked = !!result.meta.draft;
+      document.getElementById('post-body').value = result.body;
+      store.importImages = result.images || [];
+      var preview = document.getElementById('post-preview-box');
+      if (preview) {
+        preview.hidden = true;
+        preview.innerHTML = '';
+      }
+      var message = '已从 ' + file.name + ' 导入并填充表单。请检查内容后点击“保存并提交”。';
+      if (store.importImages.length) {
+        message += ' 保存时会先上传 ' + store.importImages.length + ' 张图片到 public/uploads。';
+      }
+      postImportNotice(message, result.warnings || []);
+      flash('已导入：' + file.name);
+      setStatus('已导入 ' + file.name);
+    } catch (error) {
+      postImportNotice('导入失败：' + error.message, [], 'error');
+      flash('导入失败：' + error.message, 'error');
+      setStatus('导入失败：' + error.message);
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -1795,12 +1882,24 @@
       flash('已删除：' + name);
       renderPosts();
     },
+    'post-import': function () {
+      var input = document.getElementById('post-import-input');
+      if (input) input.click();
+    },
     'post-preview': function () {
       var box = document.getElementById('post-preview-box');
       var body = document.getElementById('post-body');
       if (!box || !body) return;
       box.hidden = !box.hidden;
-      if (!box.hidden) box.innerHTML = mdToHtml(body.value);
+      if (!box.hidden) {
+        var previewBody = body.value;
+        if (store.importImages && store.importImages.length && window.PostImport) {
+          previewBody = window.PostImport.replaceImageTokens(previewBody, store.importImages, function (image) {
+            return 'data:' + image.contentType + ';base64,' + image.base64;
+          });
+        }
+        box.innerHTML = mdToHtml(previewBody);
+      }
     },
     'post-save': function () {
       savePost().catch(function (error) {
@@ -2052,6 +2151,17 @@
       } catch (error) {
         flash('操作失败：' + error.message, 'error');
       }
+    });
+
+    view.addEventListener('change', function (event) {
+      var input = event.target;
+      if (!input || input.id !== 'post-import-input' || !input.files || !input.files.length) return;
+      var file = input.files[0];
+      input.value = '';
+      importPostFile(file).catch(function (error) {
+        postImportNotice('导入失败：' + error.message, [], 'error');
+        flash('导入失败：' + error.message, 'error');
+      });
     });
 
     view.addEventListener('submit', function (event) {
